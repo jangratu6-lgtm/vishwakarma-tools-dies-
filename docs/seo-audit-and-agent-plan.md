@@ -63,3 +63,30 @@ These are seed topics, not measured search volumes or ranking claims. Use Search
 
 ## Deployment status
 Changes are on feat/technical-seo-foundation. This branch must be reviewed and preview-tested before merge. Production has not been modified.
+
+
+## Immediate project focus and execution order (approved safe scope)
+The immediate focus is to improve qualified organic enquiries without disrupting the live enquiry flow or production site. Work in this order:
+
+1. **Technical SEO foundation:** add and verify one canonical URL per indexable page, unique title/description, Open Graph/Twitter metadata, accurate Organization and WebPage JSON-LD, robots directives and sitemap consistency. Use the existing Vercel hostname until a custom domain is purchased. Never mark an unverified product capability as a fact.
+2. **Page quality and conversion:** inspect each existing route, improve headings and internal links, add descriptive image alt text only where the image subject is known, and preserve existing enquiry/WhatsApp/contact behavior. Create new landing pages only for confirmed offerings.
+3. **Performance and mobile:** identify embedded/base64 image payloads, optimize assets without breaking image references, then run production build, route checks and Lighthouse/PageSpeed measurements. Record baseline and after values rather than estimating scores.
+4. **Measurement:** connect Search Console and GA4 only through authorized account access and confirmed property/measurement identifiers. Until then, report these integrations as blocked, not completed.
+5. **Automation foundation:** implement authenticated, idempotent scheduled health/link checks and job history before adding AI analysis. Add Search Console ingestion only after authorization.
+6. **B2B lead workflow:** build permitted-source discovery, domain deduplication, qualification notes, source tracking, CRM/CSV export and draft-only outreach. No automatic messaging.
+7. **Release:** keep changes on the feature branch, run lint/type/build checks that match the actual repository, test preview routes and forms, then request human review. Do not merge, publish to production, disable SSO, buy a domain or incur paid API costs without explicit approval.
+
+## Priority and acceptance criteria
+- **P0 — SEO correctness:** canonical host and URL paths verified against actual deployed routes; no accidental noindex; sitemap URLs return successful public responses; structured data validates and contains only verified facts.
+- **P1 — Conversion-safe content:** unique page metadata and clear enquiry paths; no invented specifications, certifications, customer names or contact details.
+- **P2 — Speed/accessibility:** image payload reductions measured; mobile layout and meaningful image alt text checked; no broken forms or navigation.
+- **P3 — Analytics and automation:** access-controlled integrations, secure secrets, job deduplication, retries, logs and historical reports.
+- **P4 — Lead generation:** compliant source provenance, duplicate detection, human-reviewed outreach drafts and export.
+
+## Explicit blockers
+- Search Console query/performance/indexing data: verified property is reported by the owner, but connected account data is not available to this implementation session.
+- Google Business Profile: account access and permission to edit verified details are unavailable.
+- GA4: no confirmed measurement ID or authorized credentials supplied.
+- AI provider and paid data APIs: no credentials or spending approval supplied.
+- Production release: preview must be tested and the pull request approved; production security protections remain unchanged.
+- Contact details and detailed machine specifications: not published in a verifiable form in the audited homepage; obtain confirmation before adding them.
