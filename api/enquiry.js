@@ -50,11 +50,11 @@ module.exports = async function handler(req, res) {
   const token = cleanText(body.turnstileToken, 2048);
   if (!token) return res.status(400).json({ error: 'Please complete the verification.' });
 
-  const customer_name = cleanText(body.customer_name, 120);
+  const customer_name = cleanText(body.name, 120);
   const phone = cleanText(body.phone, 25);
   const companyValue = cleanText(body.company, 160);
-  const cityValue = cleanText(body.city, 100);
-  const machine_requirement = cleanText(body.machine_requirement, 500);
+  const cityValue = cleanText(body.location, 100);
+  const machine_requirement = cleanText(body.requirement, 500);
   const messageValue = cleanText(body.message, 3000);
 
   if (customer_name.length < 2) return res.status(400).json({ error: 'Please enter your name (2–120 characters).' });
@@ -62,7 +62,7 @@ module.exports = async function handler(req, res) {
     return res.status(400).json({ error: 'Please enter a valid phone number.' });
   }
   if (typeof body.company !== 'string' || body.company.length > 160) return res.status(400).json({ error: 'Company name is too long.' });
-  if (typeof body.city !== 'string' || body.city.length > 100) return res.status(400).json({ error: 'Location is too long.' });
+  if (typeof body.location !== 'string' || body.location.length > 100) return res.status(400).json({ error: 'Location is too long.' });
   if (!ALLOWED_REQUIREMENTS.has(machine_requirement)) return res.status(400).json({ error: 'Please select a valid machine requirement.' });
   if (typeof body.message !== 'string' || body.message.length > 3000) return res.status(400).json({ error: 'Message is too long.' });
 
