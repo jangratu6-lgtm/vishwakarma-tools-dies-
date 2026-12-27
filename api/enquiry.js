@@ -12,6 +12,7 @@ function cleanText(value, maxLength) {
 
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
 
   if (req.method !== 'POST') {
@@ -21,15 +22,31 @@ module.exports = async function handler(req, res) {
 
   const host = String(req.headers.host || '').split(':')[0].toLowerCase();
   const origin = req.headers.origin;
-  if (origin) {
-    let originHost = '';
-    try { originHost = new URL(origin).host.split(':')[0].toLowerCase(); } catch (_) {}
-    if (!originHost || originHost !== host) {
-      return res.status(403).json({ error: 'Request origin not allowed' });
-    }
+  if (!host || !origin) {
+    return res.status(403).json({ error: 'Request origin not allowed' });
+  }
+
+  let originUrl;
+  try { originUrl = new URL(origin); } catch (_) {
+    return res.status(403).json({ error: 'Request origin not allowed' });
+  }
+  if (originUrl.protocol !== 'https:' && originUrl.hostname !== 'localhost') {
+    return res.status(403).json({ error: 'Secure origin required' });
+  }
+  if (originUrl.host.split(':')[0].toLowerCase() !== host) {
+    return res.status(403).json({ error: 'Request origin not allowed' });
   }
 
   const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
+  if (Buffer.byteLength(JSON.stringify(body), 'utf8') > 16 * 1024) {
+    return res.status(413).json({ error: 'Request is too large.' });
+  }
+
+  // Honeypot: bots that fill this field are silently discarded.
+  if (typeof body.website === 'string' && body.website.trim()) {
+    return res.status(200).json({ success: true });
+  }
+
   const token = cleanText(body.turnstileToken, 2048);
   if (!token) return res.status(400).json({ error: 'Please complete the verification.' });
 
@@ -41,7 +58,7 @@ module.exports = async function handler(req, res) {
   const messageValue = cleanText(body.message, 3000);
 
   if (customer_name.length < 2) return res.status(400).json({ error: 'Please enter your name (2–120 characters).' });
-  if (phone.length < 7 || phone.length > 25 || (phone.match(/\d/g) || []).length < 7) {
+  if (phone.length < 7 || phone.length > 25 || (phone.match(/\\d/g) || []).length < 7) {
     return res.status(400).json({ error: 'Please enter a valid phone number.' });
   }
   if (typeof body.company !== 'string' || body.company.length > 160) return res.status(400).json({ error: 'Company name is too long.' });
@@ -57,32 +74,49 @@ module.exports = async function handler(req, res) {
     return res.status(503).json({ error: 'The enquiry service is temporarily unavailable.' });
   }
 
+  let databaseUrl;
+  try {
+    databaseUrl = new URL(supabaseUrl);
+    if (databaseUrl.protocol !== 'https:') throw new Error('HTTPS required');
+  } catch (_) {
+    console.error('Supabase URL configuration is invalid.');
+    return res.status(503).json({ error: 'The enquiry service is temporarily unavailable.' });
+  }
+
   try {
     const verificationResponse = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        secret: turnstileSecret,
-        response: token,
-        remoteip: req.headers['x-forwarded-for'] ? String(req.headers['x-forwarded-for']).split(',')[0].trim() : undefined
-      })
+      signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({ secret: turnstileSecret, response: token })
     });
     if (!verificationResponse.ok) {
       console.error('Turnstile Siteverify returned HTTP', verificationResponse.status);
       return res.status(502).json({ error: 'Verification service temporarily unavailable. Please try again.' });
     }
     const verification = await verificationResponse.json();
-    if (!verification.success || !verification.hostname || verification.hostname.toLowerCase() !== host) {
+    const expectedHostnames = (process.env.TURNSTILE_ALLOWED_HOSTNAMES || host)
+      .split(',')
+      .map(value => value.trim().toLowerCase())
+      .filter(Boolean);
+    if (
+      !verification.success ||
+      verification.action !== 'enquiry' ||
+      !verification.hostname ||
+      !expectedHostnames.includes(verification.hostname.toLowerCase())
+    ) {
       return res.status(400).json({ error: 'Verification failed or expired. Please complete the check again.' });
     }
 
-    const insertResponse = await fetch(`${supabaseUrl.replace(/\/$/, '')}/rest/v1/enquiries`, {
+    const insertResponse = await fetch(`${databaseUrl.origin}/rest/v1/enquiries`, {
       method: 'POST',
       headers: {
         'apikey': supabaseSecret,
+        'Authorization': `Bearer ${supabaseSecret}`,
         'Content-Type': 'application/json',
         'Prefer': 'return=minimal'
       },
+      signal: AbortSignal.timeout(8000),
       body: JSON.stringify({
         customer_name,
         phone,
@@ -97,7 +131,7 @@ module.exports = async function handler(req, res) {
 
     if (!insertResponse.ok) {
       const diagnostic = await insertResponse.text();
-      console.error('Supabase enquiry insert failed:', insertResponse.status, diagnostic.slice(0, 500));
+      console.error('Supabase enquiry insert failed:', insertResponse.status, diagnostic.slice(0, 300));
       return res.status(502).json({ error: 'Your enquiry could not be saved right now. Please try again.' });
     }
 
