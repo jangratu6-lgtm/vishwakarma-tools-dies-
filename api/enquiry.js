@@ -1,3 +1,5 @@
+const { createHmac } = require('crypto');
+
 const ALLOWED_REQUIREMENTS = new Set([
   'Footwear Production Machine',
   'Machine details and specifications',
@@ -84,6 +86,33 @@ module.exports = async function handler(req, res) {
   }
 
   try {
+    // Enforce a database-backed limit before spending Turnstile verification resources.
+    // x-real-ip is supplied by the Vercel edge; forwarded-for is a compatibility fallback.
+    const clientIp = String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '')
+      .split(',')[0].trim();
+    if (!clientIp) {
+      console.error('Client IP unavailable for enquiry rate limiting.');
+      return res.status(503).json({ error: 'The enquiry service is temporarily unavailable.' });
+    }
+    const clientKey = createHmac('sha256', supabaseSecret).update(clientIp).digest('hex');
+    const rateResponse = await fetch(`${databaseUrl.origin}/rest/v1/rpc/check_enquiry_rate_limit`, {
+      method: 'POST',
+      headers: {
+        'apikey': supabaseSecret,
+        'Authorization': `Bearer ${supabaseSecret}`,
+        'Content-Type': 'application/json'
+      },
+      signal: AbortSignal.timeout(5000),
+      body: JSON.stringify({ p_key: clientKey })
+    });
+    if (!rateResponse.ok) {
+      console.error('Enquiry rate-limit check failed:', rateResponse.status);
+      return res.status(503).json({ error: 'The enquiry service is temporarily unavailable.' });
+    }
+    const withinLimit = await rateResponse.json();
+    if (withinLimit !== true) {
+      return res.status(429).json({ error: 'Too many enquiries. Please wait a minute and try again.' });
+    }
     const verificationResponse = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
