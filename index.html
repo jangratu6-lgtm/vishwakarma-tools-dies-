@@ -104,6 +104,8 @@ document.getElementById('enquiry').addEventListener('submit', async function (e)
     if (!response.ok) throw new Error(result.error || 'Your enquiry could not be saved. Please try again.');
 
     note.textContent = 'Thank you! Your enquiry has been saved successfully. Our team will contact you.';
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ event: 'generate_lead', form_id: 'enquiry', form_name: 'Machine enquiry' });
     form.reset();
   } catch (error) {
     note.textContent = error.message;
@@ -114,4 +116,43 @@ document.getElementById('enquiry').addEventListener('submit', async function (e)
     button.textContent = 'Send Enquiry';
   }
 });
-</script></body></html>
+</script>
+<script>
+(function () {
+  window.dataLayer = window.dataLayer || [];
+  if (window.__vishwakarmaAnalyticsClickTracking) return;
+  window.__vishwakarmaAnalyticsClickTracking = true;
+
+  function pushEvent(event, link) {
+    window.dataLayer.push({
+      event: event,
+      link_url: link.href,
+      link_text: (link.innerText || link.getAttribute('aria-label') || '').trim().slice(0, 120),
+      page_location: window.location.href,
+      page_title: document.title
+    });
+  }
+
+  document.addEventListener('click', function (event) {
+    var link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+    if (!link) return;
+    var href = link.getAttribute('href') || '';
+    var lower = href.toLowerCase();
+
+    if (/^(https?:)?\\/\\/(wa\\.me|api\\.whatsapp\\.com)\\//.test(lower) || lower.indexOf('whatsapp') !== -1) {
+      pushEvent('whatsapp_click', link);
+    } else if (lower.indexOf('tel:') === 0) {
+      pushEvent('phone_click', link);
+    } else if (lower.indexOf('mailto:') === 0) {
+      pushEvent('email_click', link);
+    } else if (/\\.(pdf|xlsx?|docx?|zip)(?:[?#]|$)/.test(lower)) {
+      pushEvent('file_download', link);
+    } else if (/^\\/?catalogue\\/?(?:[?#].*)?$/.test(lower) || lower.indexOf('/catalogue/') !== -1) {
+      pushEvent('catalogue_click', link);
+    } else if (/#contact(?:$|[?])/.test(lower) || /\\/#contact/.test(lower)) {
+      pushEvent('enquiry_cta_click', link);
+    }
+  }, true);
+})();
+</script>
+</body></html>
