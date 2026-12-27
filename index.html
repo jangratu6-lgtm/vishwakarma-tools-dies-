@@ -92,11 +92,11 @@ document.getElementById('enquiry').addEventListener('submit', async function (e)
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        customer_name: value('name'),
+        name: value('name'),
         phone: value('phone'),
         company: value('company'),
-        city: value('location'),
-        machine_requirement: value('requirement'),
+        location: value('location'),
+        requirement: value('requirement'),
         message: value('message'),
         turnstileToken: turnstileToken,
         website: value('website')
