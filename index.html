@@ -139,17 +139,17 @@ document.getElementById('enquiry').addEventListener('submit', async function (e)
     var href = link.getAttribute('href') || '';
     var lower = href.toLowerCase();
 
-    if (/^(https?:)?\\/\\/(wa\\.me|api\\.whatsapp\\.com)\\//.test(lower) || lower.indexOf('whatsapp') !== -1) {
+    if (/^(https?:)?\/\/(wa\.me|api\.whatsapp\.com)\//.test(lower) || lower.indexOf('whatsapp') !== -1) {
       pushEvent('whatsapp_click', link);
     } else if (lower.indexOf('tel:') === 0) {
       pushEvent('phone_click', link);
     } else if (lower.indexOf('mailto:') === 0) {
       pushEvent('email_click', link);
-    } else if (/\\.(pdf|xlsx?|docx?|zip)(?:[?#]|$)/.test(lower)) {
+    } else if (/\.(pdf|xlsx?|docx?|zip)(?:[?#]|$)/.test(lower)) {
       pushEvent('file_download', link);
-    } else if (/^\\/?catalogue\\/?(?:[?#].*)?$/.test(lower) || lower.indexOf('/catalogue/') !== -1) {
+    } else if (/^\/?catalogue\/?(?:[?#].*)?$/.test(lower) || lower.indexOf('/catalogue/') !== -1) {
       pushEvent('catalogue_click', link);
-    } else if (/#contact(?:$|[?])/.test(lower) || /\\/#contact/.test(lower)) {
+    } else if (/#contact(?:$|[?])/.test(lower) || /#contact/.test(lower)) {
       pushEvent('enquiry_cta_click', link);
     }
   }, true);
