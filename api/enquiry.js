@@ -60,7 +60,7 @@ module.exports = async function handler(req, res) {
   const messageValue = cleanText(body.message, 3000);
 
   if (customer_name.length < 2) return res.status(400).json({ error: 'Please enter your name (2–120 characters).' });
-  if (phone.length < 7 || phone.length > 25 || (phone.match(/\\d/g) || []).length < 7) {
+  if (phone.length < 7 || phone.length > 25 || (phone.match(/\d/g) || []).length < 7) {
     return res.status(400).json({ error: 'Please enter a valid phone number.' });
   }
   if (typeof body.company !== 'string' || body.company.length > 160) return res.status(400).json({ error: 'Company name is too long.' });
