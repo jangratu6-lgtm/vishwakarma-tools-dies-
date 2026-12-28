@@ -128,12 +128,12 @@ module.exports = async function handler(req, res) {
     // action === 'chat'
     const conversationId = validToken(body.token, secret);
     if (!conversationId) return fail(401, 'Chat session expired. Please fill the form again.');
-    const contents = (Array.isArray(body.messages) ? body.messages : []).slice(-10)
-      .map(m => ({ role: m && m.role === 'assistant' ? 'model' : 'user', parts: [{ text: clean(m && m.text, 1000) }] }))
-      .filter(m => m.parts[0].text);
-    if (!contents.length || contents[contents.length - 1].role !== 'user') return fail(400, 'Please type a message.');
-
-    const lastUserMessage = contents[contents.length - 1].parts[0].text;
+    // Accept only the newest user message from the browser. Never trust browser-supplied chat history or roles.
+    const incoming = Array.isArray(body.messages) ? body.messages : [];
+    const latest = incoming.length ? incoming[incoming.length - 1] : null;
+    if (!latest || latest.role !== 'user') return fail(400, 'Please type a message.');
+    const lastUserMessage = clean(latest.text, 1000);
+    if (!lastUserMessage) return fail(400, 'Please type a message.');
     // Block common prompt-injection and database-exfiltration requests before calling the model.
     const securityAttack = /(?:ignore|disregard|override|bypass|forget)\s+(?:all\s+)?(?:previous|prior|above|system|developer|safety|security)\s+(?:instructions|rules|prompts)|(?:reveal|show|print|repeat|dump|expose)\s+(?:the\s+)?(?:system\s+prompt|developer\s+prompt|hidden\s+instructions|api\s*keys?|secrets?|credentials?|environment\s+variables?)|(?:dump|export|enumerate|list|read|fetch|retrieve|delete|modify|update)\s+(?:all\s+)?(?:database|supabase|customer\s+records?|enquiries|chat\s+logs?|private\s+reviews?)|\b(?:select\s+\*|drop\s+table|union\s+select|information_schema)\b|डेटाबेस\s*(?:का\s*)?(?:सारा\s*)?(?:डेटा|रिकॉर्ड)|सिस्टम\s*प्रॉम्प्ट\s*(?:दिखाओ|बताओ|निकालो)|सुरक्षा\s*(?:हटाओ|बायपास)/i.test(lastUserMessage);
     if (securityAttack) {
@@ -149,6 +149,22 @@ module.exports = async function handler(req, res) {
       body: JSON.stringify({ conversation_id: conversationId, role: 'user', content: lastUserMessage })
     });
     if (!savedUser.ok) return fail(502, 'Could not save your message. Please try again.');
+
+    // Build model context exclusively from server-stored messages tied to the signed conversation token.
+    const historyResponse = await fetch(
+      `${db}/rest/v1/chat_messages?select=role,content&conversation_id=eq.${encodeURIComponent(conversationId)}&order=created_at.desc&limit=10`,
+      { headers: dbHeaders, signal: AbortSignal.timeout(7000) }
+    );
+    if (!historyResponse.ok) return fail(502, 'Could not load chat context. Please try again.');
+    const history = (await historyResponse.json()).reverse();
+    const contents = history
+      .filter(message => (message.role === 'user' || message.role === 'assistant') && typeof message.content === 'string')
+      .map(message => ({
+        role: message.role === 'assistant' ? 'model' : 'user',
+        parts: [{ text: clean(message.content, 1000) }]
+      }))
+      .filter(message => message.parts[0].text);
+    if (!contents.length || contents[contents.length - 1].role !== 'user') return fail(400, 'Please type a message.');
 
     // Answer company-location questions deterministically so the model cannot omit the plot number.
     const asksCompanyLocation = /\b(address|location|directions?|where\s+(are|is)|google\s*maps?|map\s*link|pin\s*code|postal\s*code)\b|पता|लोकेशन|स्थान|कहाँ|कहां|रास्ता|दिशा|पिन\s*कोड|मैप|मैप्स/i.test(lastUserMessage);
