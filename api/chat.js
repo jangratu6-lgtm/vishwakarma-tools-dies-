@@ -130,19 +130,32 @@ module.exports = async function handler(req, res) {
     });
     if (!savedUser.ok) return fail(502, 'Could not save your message. Please try again.');
 
-    const ai = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+    const geminiPayload = {
+      systemInstruction: { parts: [{ text: SYSTEM }] },
+      contents,
+      generationConfig: { maxOutputTokens: 800 }
+    };
+    const callGemini = (model) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
-      signal: AbortSignal.timeout(9000),
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM }] },
-        contents,
-        generationConfig: { maxOutputTokens: 800 }
-      })
+      signal: AbortSignal.timeout(4500),
+      body: JSON.stringify(geminiPayload)
     });
+    let ai = await callGemini(MODEL);
+    // A 503 is a temporary capacity issue. Retry once, then use the standard Flash model.
+    if (ai.status === 503 || ai.status === 429) {
+      console.warn('Gemini primary model temporarily unavailable:', ai.status, '- retrying');
+      await new Promise(resolve => setTimeout(resolve, 300));
+      ai = await callGemini(MODEL);
+      if (ai.status === 503 || ai.status === 429) {
+        console.warn('Gemini primary model still unavailable; trying fallback model');
+        ai = await callGemini('gemini-3.5-flash');
+      }
+    }
     if (!ai.ok) {
-      console.error('Gemini request failed:', ai.status);
-      return fail(502, 'AI is busy. Please use WhatsApp: 8708857542.');
+      const detail = await ai.text().catch(() => '');
+      console.error('Gemini request failed:', ai.status, detail.slice(0, 500));
+      return fail(502, 'AI is temporarily unavailable. Please try again in a moment or use WhatsApp: 8708857542.');
     }
     const data = await ai.json();
     const reply = (data.candidates?.[0]?.content?.parts || [])
