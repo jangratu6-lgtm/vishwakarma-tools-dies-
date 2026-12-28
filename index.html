@@ -362,7 +362,7 @@ document.getElementById('enquiry').addEventListener('submit', async function (e)
         <p class="vt-chat-typing" id="vtChatTyping" aria-live="polite"></p>
         <form class="vt-chat-compose" id="vtChatMessageForm"><input id="vtChatMessageInput" maxlength="2000" autocomplete="off" required aria-label="Message"><button id="vtChatSend" type="submit">Send</button></form>
         <p class="vt-chat-error-help" id="vtChatErrorHelp" hidden></p>
-        <a class="vt-chat-whatsapp" id="vtChatWhatsApp" href="https://wa.me/918708857542" target="_blank" rel="noopener noreferrer">Talk on WhatsApp</a>
+        <a class="vt-chat-whatsapp" id="vtChatWhatsApp" href="https://wa.me/918708857542?text=Namaste%2C%20I%20visited%20the%20Vishwakarma%20Tools%20%26%20Dies%20website.%20I%20am%20interested%20in%20your%20PU%20footwear%20machines%20and%20would%20like%20more%20information%20about%20machine%20details%2C%20specifications%20and%20pricing.%20Please%20contact%20me.%20Thank%20you." target="_blank" rel="noopener noreferrer">Talk on WhatsApp</a>
       </div>
     </section>
   </div>
@@ -382,7 +382,7 @@ document.getElementById('enquiry').addEventListener('submit', async function (e)
   var messages = [];
   var busy = false;
   var STORAGE_KEY = 'vishwakarma_ai_chat_popup_done_v1';
-  var WHATSAPP_URL = 'https://wa.me/918708857542';
+  var WHATSAPP_URL = 'https://wa.me/918708857542?text=Namaste%2C%20I%20visited%20the%20Vishwakarma%20Tools%20%26%20Dies%20website.%20I%20am%20interested%20in%20your%20PU%20footwear%20machines%20and%20would%20like%20more%20information%20about%20machine%20details%2C%20specifications%20and%20pricing.%20Please%20contact%20me.%20Thank%20you.';
 
   var copy = {
     hi: {
@@ -520,6 +520,9 @@ document.getElementById('enquiry').addEventListener('submit', async function (e)
     var name = String(form.elements.name.value || '').trim();
     var phone = String(form.elements.phone.value || '').trim();
     var requirement = String(form.elements.requirement.value || '').trim();
+    var whatsappMessage = 'Namaste, I visited the Vishwakarma Tools & Dies website. My name is ' + name + '. My phone number is ' + phone + '. I am interested in: ' + requirement + '. Please contact me and share the details. Thank you.';
+    WHATSAPP_URL = 'https://wa.me/918708857542?text=' + encodeURIComponent(whatsappMessage);
+    byId('vtChatWhatsApp').href = WHATSAPP_URL;
     var website = String(form.elements.website.value || '');
     if (!byId('vtChatConsent').checked) { status.textContent = t('consentError'); return; }
     if (!turnstileToken) { status.textContent = t('verify'); return; }
