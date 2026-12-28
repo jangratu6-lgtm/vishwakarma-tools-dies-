@@ -19,11 +19,11 @@ const clean = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
 const sign = (value, secret) => createHmac('sha256', secret).update(value).digest('hex');
 
 function validToken(token, secret) {
-  const [exp, mac] = String(token || '').split('.');
-  if (!exp || !mac || Number(exp) < Date.now()) return false;
+  const [exp, conversationId, mac] = String(token || '').split('.');
+  if (!exp || !conversationId || !mac || Number(exp) < Date.now() || !/^[0-9a-f-]{36}$/i.test(conversationId)) return null;
   const a = Buffer.from(mac);
-  const b = Buffer.from(sign(`chat-session:${exp}`, secret));
-  return a.length === b.length && timingSafeEqual(a, b);
+  const b = Buffer.from(sign(`chat-session:${exp}:${conversationId}`, secret));
+  return a.length === b.length && timingSafeEqual(a, b) ? conversationId : null;
 }
 
 module.exports = async function handler(req, res) {
@@ -90,7 +90,7 @@ module.exports = async function handler(req, res) {
       }
 
       const saved = await fetch(`${db}/rest/v1/enquiries`, {
-        method: 'POST', headers: { ...dbHeaders, Prefer: 'return=minimal' }, signal: AbortSignal.timeout(8000),
+        method: 'POST', headers: { ...dbHeaders, Prefer: 'return=representation' }, signal: AbortSignal.timeout(8000),
         body: JSON.stringify({
           customer_name: name, phone, machine_requirement: requirement, status: 'New',
           message: `[AI chatbot] Language: ${language}. Consent to contact and AI chat: yes, ${new Date().toISOString()}`
@@ -100,16 +100,35 @@ module.exports = async function handler(req, res) {
         console.error('Chat lead insert failed:', saved.status);
         return fail(502, 'Could not save your details. Please try again.');
       }
+      const enquiryRows = await saved.json();
+      const enquiryId = enquiryRows && enquiryRows[0] && enquiryRows[0].id;
+      if (!enquiryId) return fail(502, 'Could not start your chat. Please try again.');
+      const conversation = await fetch(`${db}/rest/v1/chat_conversations`, {
+        method: 'POST', headers: { ...dbHeaders, Prefer: 'return=representation' }, signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({ enquiry_id: enquiryId, language: body.language === 'hi' ? 'hi' : 'en' })
+      });
+      if (!conversation.ok) return fail(502, 'Could not start your chat. Please try again.');
+      const conversationRows = await conversation.json();
+      const conversationId = conversationRows && conversationRows[0] && conversationRows[0].id;
+      if (!conversationId) return fail(502, 'Could not start your chat. Please try again.');
       const exp = String(Date.now() + SESSION_MS);
-      return res.status(200).json({ success: true, token: `${exp}.${sign(`chat-session:${exp}`, secret)}` });
+      return res.status(200).json({ success: true, token: `${exp}.${conversationId}.${sign(`chat-session:${exp}:${conversationId}`, secret)}` });
     }
 
     // action === 'chat'
-    if (!validToken(body.token, secret)) return fail(401, 'Chat session expired. Please fill the form again.');
+    const conversationId = validToken(body.token, secret);
+    if (!conversationId) return fail(401, 'Chat session expired. Please fill the form again.');
     const contents = (Array.isArray(body.messages) ? body.messages : []).slice(-10)
       .map(m => ({ role: m && m.role === 'assistant' ? 'model' : 'user', parts: [{ text: clean(m && m.text, 1000) }] }))
       .filter(m => m.parts[0].text);
     if (!contents.length || contents[contents.length - 1].role !== 'user') return fail(400, 'Please type a message.');
+
+    const lastUserMessage = contents[contents.length - 1].parts[0].text;
+    const savedUser = await fetch(`${db}/rest/v1/chat_messages`, {
+      method: 'POST', headers: dbHeaders, signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({ conversation_id: conversationId, role: 'user', content: lastUserMessage })
+    });
+    if (!savedUser.ok) return fail(502, 'Could not save your message. Please try again.');
 
     const ai = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
       method: 'POST',
@@ -129,6 +148,11 @@ module.exports = async function handler(req, res) {
     const reply = (data.candidates?.[0]?.content?.parts || [])
       .filter(p => !p.thought).map(p => p.text || '').join('').trim();
     if (!reply) return fail(502, 'Please use WhatsApp: 8708857542.');
+    const savedAssistant = await fetch(`${db}/rest/v1/chat_messages`, {
+      method: 'POST', headers: dbHeaders, signal: AbortSignal.timeout(8000),
+      body: JSON.stringify({ conversation_id: conversationId, role: 'assistant', content: reply })
+    });
+    if (!savedAssistant.ok) return fail(502, 'Could not save the assistant reply. Please try again.');
     return res.status(200).json({ reply });
   } catch (error) {
     console.error('Chat API error:', error.message);
