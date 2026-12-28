@@ -25,6 +25,30 @@
 #reviews .review-submit{padding:10px 18px}
 @media(max-width:760px){#reviews{padding:34px 0}#reviews .review-form-card{padding:16px}}
 
+
+/* Compact, horizontal request-a-quote layout */
+#contact{padding:44px 0}
+#contact .sectionhead{margin-bottom:22px}
+#contact .contactgrid{grid-template-columns:1fr;gap:16px}
+#contact .contactbox{display:grid;grid-template-columns:1fr 1.2fr 1.2fr 1fr;align-items:center;gap:10px 22px;padding:16px 22px}
+#contact .contactbox h3,#contact .contactbox p{margin:0}
+#contact .contactbox h3{font-size:18px}
+#contact .contactbox p{font-size:13px;line-height:1.45}
+#contact .form{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px}
+#contact .form input,#contact .form textarea,#contact .form select{padding:9px 11px;margin-top:4px}
+#contact .form textarea{min-height:68px}
+#contact .form label{font-size:12px}
+@media(max-width:760px){
+ #contact{padding:34px 0}
+ #contact .contactbox{grid-template-columns:1fr 1fr;padding:16px;gap:10px}
+ #contact .form{grid-template-columns:1fr 1fr}
+ #contact .form .full{grid-column:1/-1}
+}
+@media(max-width:480px){
+ #contact .contactbox,#contact .form{grid-template-columns:1fr}
+ #contact .form .full{grid-column:auto}
+}
+
 </style>
 <link rel="canonical" href="https://vishwakarma-tools-dies.vercel.app/">
 <meta property="og:type" content="website">
