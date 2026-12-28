@@ -6,6 +6,10 @@ const sign = (value, secret) => createHmac('sha256', secret).update(value).diges
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   const fail = (status, error) => res.status(status).json({ error });
   const origin = req.headers.origin;
   if (req.method === 'POST' && !origin) return fail(403, 'Request origin not allowed');
@@ -31,7 +35,7 @@ module.exports = async function handler(req, res) {
   }
 
   if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return fail(405, 'Method not allowed'); }
-  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
   if (Buffer.byteLength(JSON.stringify(body), 'utf8') > 8 * 1024) return fail(413, 'Review is too large.');
   if (body.website) return res.status(200).json({ success: true, message: 'Thank you. Your review is submitted for approval.' });
 
