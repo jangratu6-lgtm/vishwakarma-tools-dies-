@@ -78,7 +78,7 @@ module.exports = async function handler(req, res) {
       const requirement = clean(body.requirement, 500);
       const language = body.language === 'hi' ? 'Hindi' : 'English';
       if (name.length < 2) return fail(400, 'Please enter your name.');
-      if (!/^[+\\d\s()-]{7,25}$/.test(phone) || phone.replace(/\\D/g, '').length < 7) return fail(400, 'Please enter a valid phone number.');
+      if (!/^[+\d\s()-]{7,25}$/.test(phone) || phone.replace(/\D/g, '').length < 7) return fail(400, 'Please enter a valid phone number.');
       if (requirement.length < 2) return fail(400, 'Please tell us your requirement.');
       if (body.consent !== true) return fail(400, 'Please tick the consent box.');
 
