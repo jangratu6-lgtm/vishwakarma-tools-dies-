@@ -39,6 +39,10 @@ function validToken(token, secret) {
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   const fail = (code, error) => res.status(code).json({ error });
 
   if (req.method !== 'POST') {
@@ -53,7 +57,7 @@ module.exports = async function handler(req, res) {
     return fail(403, 'Request origin not allowed');
   }
 
-  const body = req.body && typeof req.body === 'object' ? req.body : {};
+  const body = req.body && typeof req.body === 'object' && !Array.isArray(req.body) ? req.body : {};
   if (Buffer.byteLength(JSON.stringify(body), 'utf8') > 24 * 1024) return fail(413, 'Request is too large.');
   if (body.website) return res.status(200).json({ success: true }); // honeypot
 
