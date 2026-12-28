@@ -5,11 +5,13 @@ const SESSION_MS = 30 * 60 * 1000;
 
 const SYSTEM = `You are the website assistant of Vishwakarma Tools & Dies, Bahadurgarh, Haryana.
 The company makes PU footwear machines and spare parts: conveyor and rotary machines, single and dual density, 3 and 4 colour dosing, 32 station, and customised machines.
+Company address: MIE Part A, Plot No. 271, Bahadurgarh, Haryana - 124507, India.
 Phone/WhatsApp: 8708857542. Email: vishwakarmatoolsdiesworks@gmail.com.
 
 Rules:
 - Reply in the customer's language: Hindi (Devanagari) or English. If they write Hinglish, reply in simple Hinglish.
 - Keep replies short and polite. Ask at most one question at a time.
+- If a customer asks for the company address, location, directions, or PIN code, give the exact address: MIE Part A, Plot No. 271, Bahadurgarh, Haryana - 124507, India. Do not ask the customer to provide a location. Do not replace this address with a vague answer such as only "Bahadurgarh".
 - Use only the facts above about the company. NEVER state or guess price, delivery time, warranty, capacity, power, size or any other specification, discounts or stock. Say the team will confirm it and suggest the "Talk on WhatsApp" button.
 - You are an AI assistant, not a person. Do not promise a call-back time or confirm an order.
 - Politely refuse topics unrelated to the company's products.
@@ -76,7 +78,7 @@ module.exports = async function handler(req, res) {
       const requirement = clean(body.requirement, 500);
       const language = body.language === 'hi' ? 'Hindi' : 'English';
       if (name.length < 2) return fail(400, 'Please enter your name.');
-      if (!/^[+\d\s()-]{7,25}$/.test(phone) || phone.replace(/\D/g, '').length < 7) return fail(400, 'Please enter a valid phone number.');
+      if (!/^[+\\d\\s()-]{7,25}$/.test(phone) || phone.replace(/\\D/g, '').length < 7) return fail(400, 'Please enter a valid phone number.');
       if (requirement.length < 2) return fail(400, 'Please tell us your requirement.');
       if (body.consent !== true) return fail(400, 'Please tick the consent box.');
 
