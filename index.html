@@ -313,7 +313,7 @@ document.getElementById('enquiry').addEventListener('submit', async function (e)
     showOverlay();
     byId('vtChatMessageInput').focus();
   }
-  function closeOverlay() { hideOverlay(); }
+  function closeOverlay() { safeStorageSet(STORAGE_KEY, 'dismissed'); hideOverlay(); }
   byId('vtChatClose').addEventListener('click', closeOverlay);
   overlay.addEventListener('click', function (event) { if (event.target === overlay) closeOverlay(); });
   root.querySelectorAll('[data-vt-language]').forEach(function (button) {
@@ -393,7 +393,7 @@ document.getElementById('enquiry').addEventListener('submit', async function (e)
         credentials:'same-origin',
         body:JSON.stringify({
           action:'lead', name:name, phone:phone, requirement:requirement,
-          language:language, consent:true, turnstileToken:turnstileToken, website:website
+          language:language, consent:true, turnstileToken:turnstileToken, website:''
         })
       });
       var result = await response.json().catch(function () { return {}; });
