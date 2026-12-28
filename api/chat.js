@@ -1,6 +1,6 @@
 const { createHmac, timingSafeEqual } = require('crypto');
 
-const MODEL = 'gemini-3.8-flash';
+const MODEL = 'gemini-2.5-flash';
 const SESSION_MS = 30 * 60 * 1000;
 
 const SYSTEM = `You are the website assistant of Vishwakarma Tools & Dies, Bahadurgarh, Haryana.
