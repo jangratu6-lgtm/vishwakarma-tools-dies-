@@ -156,4 +156,349 @@ document.getElementById('enquiry').addEventListener('submit', async function (e)
   }, true);
 })();
 </script>
+
+<!-- Vishwakarma AI chat widget: isolated additive block -->
+<style>
+#vishwakarma-ai-chat-widget{font-family:Inter,Arial,sans-serif;position:relative;z-index:99990}
+#vishwakarma-ai-chat-widget *{box-sizing:border-box}
+#vishwakarma-ai-chat-widget .vt-chat-launch{position:fixed;right:20px;bottom:20px;z-index:99990;border:0;border-radius:999px;background:#c9a65b;color:#071b35;padding:14px 19px;font-weight:800;box-shadow:0 8px 28px #06152a35;cursor:pointer}
+#vishwakarma-ai-chat-widget .vt-chat-overlay{position:fixed;inset:0;z-index:99999;background:#06152a99;display:none;align-items:center;justify-content:center;padding:16px}
+#vishwakarma-ai-chat-widget .vt-chat-panel{width:min(100%,470px);max-height:min(90vh,760px);overflow:auto;background:#fff;color:#182538;border-radius:16px;box-shadow:0 22px 70px #0005;position:relative}
+#vishwakarma-ai-chat-widget .vt-chat-head{background:#071b35;color:#fff;padding:18px 20px;border-radius:16px 16px 0 0;display:flex;align-items:center;justify-content:space-between;gap:12px}
+#vishwakarma-ai-chat-widget .vt-chat-head strong{font-size:17px}
+#vishwakarma-ai-chat-widget .vt-chat-close{border:0;background:transparent;color:#fff;font-size:27px;line-height:1;cursor:pointer;padding:2px 6px}
+#vishwakarma-ai-chat-widget .vt-chat-content{padding:20px}
+#vishwakarma-ai-chat-widget .vt-chat-content h3{margin:0 0 8px;color:#071b35;font-size:21px}
+#vishwakarma-ai-chat-widget .vt-chat-muted{margin:0 0 16px;color:#65748a;font-size:14px}
+#vishwakarma-ai-chat-widget .vt-chat-langs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#vishwakarma-ai-chat-widget .vt-chat-langs button,#vishwakarma-ai-chat-widget .vt-chat-submit{border:0;border-radius:7px;padding:13px;background:#c9a65b;color:#071b35;font-weight:800;cursor:pointer}
+#vishwakarma-ai-chat-widget .vt-chat-field{display:block;margin:0 0 13px;font-size:13px;font-weight:700;color:#071b35}
+#vishwakarma-ai-chat-widget .vt-chat-field input,#vishwakarma-ai-chat-widget .vt-chat-field textarea{display:block;width:100%;margin-top:5px;padding:12px;border:1px solid #dbe1e8;border-radius:6px;font:inherit;font-size:15px;color:#182538;background:#fff}
+#vishwakarma-ai-chat-widget .vt-chat-field textarea{min-height:85px;resize:vertical}
+#vishwakarma-ai-chat-widget .vt-chat-consent{display:flex;align-items:flex-start;gap:9px;font-size:13px;margin:12px 0;color:#182538}
+#vishwakarma-ai-chat-widget .vt-chat-consent input{margin-top:4px}
+#vishwakarma-ai-chat-widget .vt-chat-honey{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;overflow:hidden!important}
+#vishwakarma-ai-chat-widget .vt-chat-status{min-height:20px;margin:10px 0 0;font-size:13px;color:#9a3b2d;overflow-wrap:anywhere}
+#vishwakarma-ai-chat-widget .vt-chat-submit{width:100%;margin-top:8px}
+#vishwakarma-ai-chat-widget .vt-chat-submit:disabled{opacity:.6;cursor:wait}
+#vishwakarma-ai-chat-widget .vt-chat-messages{height:min(42vh,340px);min-height:190px;overflow:auto;border:1px solid #e5eaf1;border-radius:9px;padding:12px;background:#f7f8fa}
+#vishwakarma-ai-chat-widget .vt-chat-message{max-width:88%;padding:10px 12px;border-radius:11px;margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+#vishwakarma-ai-chat-widget .vt-chat-message.user{margin-left:auto;background:#e9f0f8;color:#071b35}
+#vishwakarma-ai-chat-widget .vt-chat-message.assistant{margin-right:auto;background:#fff;border:1px solid #e5eaf1;color:#182538}
+#vishwakarma-ai-chat-widget .vt-chat-typing{font-size:13px;color:#65748a;margin:8px 0;min-height:20px}
+#vishwakarma-ai-chat-widget .vt-chat-compose{display:flex;gap:8px;margin-top:10px}
+#vishwakarma-ai-chat-widget .vt-chat-compose input{flex:1;min-width:0;border:1px solid #dbe1e8;border-radius:7px;padding:12px;font:inherit}
+#vishwakarma-ai-chat-widget .vt-chat-compose button{border:0;border-radius:7px;background:#071b35;color:#fff;padding:0 16px;font-weight:800;cursor:pointer}
+#vishwakarma-ai-chat-widget .vt-chat-whatsapp{display:block;text-align:center;margin-top:12px;background:#167c48;color:#fff;border-radius:7px;padding:12px;font-weight:800;text-decoration:none}
+#vishwakarma-ai-chat-widget .vt-chat-error-help{font-size:13px;color:#9a3b2d;margin:8px 0 0}
+@media(max-width:520px){#vishwakarma-ai-chat-widget .vt-chat-overlay{padding:8px;align-items:flex-end}#vishwakarma-ai-chat-widget .vt-chat-panel{width:100%;max-height:94vh;border-radius:14px}#vishwakarma-ai-chat-widget .vt-chat-content{padding:16px}#vishwakarma-ai-chat-widget .vt-chat-launch{right:14px;bottom:14px;padding:13px 16px}}
+</style>
+<div id="vishwakarma-ai-chat-widget">
+  <button class="vt-chat-launch" id="vtChatLaunch" type="button">Chat with us</button>
+  <div class="vt-chat-overlay" id="vtChatOverlay" role="dialog" aria-modal="true" aria-label="AI chat">
+    <section class="vt-chat-panel">
+      <header class="vt-chat-head"><strong id="vtChatTitle">Vishwakarma AI Assistant</strong><button class="vt-chat-close" id="vtChatClose" type="button" aria-label="Close">×</button></header>
+      <div class="vt-chat-content" id="vtChatLanguage">
+        <h3 id="vtChatChooseTitle">Choose your language</h3>
+        <p class="vt-chat-muted" id="vtChatChooseHint">Please select a language to continue.</p>
+        <div class="vt-chat-langs"><button type="button" data-vt-language="hi">हिन्दी</button><button type="button" data-vt-language="en">English</button></div>
+      </div>
+      <div class="vt-chat-content" id="vtChatLead" hidden>
+        <h3 id="vtLeadTitle">Let's get started</h3>
+        <p class="vt-chat-muted" id="vtLeadHint">Share your details and our AI assistant will help you.</p>
+        <form id="vtChatLeadForm">
+          <label class="vt-chat-field" for="vtChatName"><span id="vtNameLabel">Name</span><input id="vtChatName" name="name" autocomplete="name" required maxlength="120"></label>
+          <label class="vt-chat-field" for="vtChatPhone"><span id="vtPhoneLabel">Phone number</span><input id="vtChatPhone" name="phone" type="tel" autocomplete="tel" required maxlength="30"></label>
+          <label class="vt-chat-field" for="vtChatRequirement"><span id="vtRequirementLabel">Your requirement</span><textarea id="vtChatRequirement" name="requirement" required maxlength="2000"></textarea></label>
+          <label class="vt-chat-honey" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+          <div id="vtChatTurnstile"></div>
+          <label class="vt-chat-consent"><input id="vtChatConsent" type="checkbox" required><span id="vtConsentLabel">I agree to share my details and use AI chat.</span></label>
+          <button class="vt-chat-submit" id="vtChatLeadSubmit" type="submit">Continue to chat</button>
+          <p class="vt-chat-status" id="vtChatLeadStatus" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+      <div class="vt-chat-content" id="vtChatConversation" hidden>
+        <div class="vt-chat-messages" id="vtChatMessages" aria-live="polite"></div>
+        <p class="vt-chat-typing" id="vtChatTyping" aria-live="polite"></p>
+        <form class="vt-chat-compose" id="vtChatMessageForm"><input id="vtChatMessageInput" maxlength="2000" autocomplete="off" required aria-label="Message"><button id="vtChatSend" type="submit">Send</button></form>
+        <p class="vt-chat-error-help" id="vtChatErrorHelp" hidden></p>
+        <a class="vt-chat-whatsapp" id="vtChatWhatsApp" href="https://wa.me/918708857542" target="_blank" rel="noopener noreferrer">Talk on WhatsApp</a>
+      </div>
+    </section>
+  </div>
+</div>
+<script>
+(function () {
+  'use strict';
+  var root = document.getElementById('vishwakarma-ai-chat-widget');
+  if (!root) return;
+  var byId = function (id) { return document.getElementById(id); };
+  var overlay = byId('vtChatOverlay');
+  var language = 'en';
+  var leadToken = '';
+  var turnstileToken = '';
+  var turnstileWidgetId = null;
+  var turnstileReady = null;
+  var messages = [];
+  var busy = false;
+  var STORAGE_KEY = 'vishwakarma_ai_chat_popup_done_v1';
+  var WHATSAPP_URL = 'https://wa.me/918708857542';
+
+  var copy = {
+    hi: {
+      title:'विष्वकर्मा AI सहायक', choose:'अपनी भाषा चुनें', chooseHint:'आगे बढ़ने के लिए भाषा चुनें।',
+      leadTitle:'चलिए शुरू करते हैं', leadHint:'अपनी जानकारी दें, हमारा AI सहायक आपकी मदद करेगा।',
+      name:'नाम', phone:'मोबाइल नंबर', requirement:'आपकी आवश्यकता', consent:'मैं अपनी जानकारी साझा करने और AI चैट के लिए सहमत हूँ।',
+      submit:'चैट शुरू करें', loading:'जमा हो रहा है…', verify:'कृपया सुरक्षा सत्यापन पूरा करें।',
+      verifyFail:'सत्यापन लोड नहीं हो पाया। कृपया पेज रीफ्रेश करें।', leadFail:'जानकारी जमा नहीं हो सकी। कृपया दोबारा कोशिश करें।',
+      welcome:'नमस्ते! विष्वकर्मा टूल्स एंड डाइज़ में आपका स्वागत है। मशीन के बारे में आप क्या जानना चाहेंगे?',
+      placeholder:'अपना संदेश लिखें…', send:'भेजें', typing:'AI जवाब लिख रहा है…',
+      chatError:'अभी जवाब नहीं मिल पाया। कृपया WhatsApp पर हमसे बात करें।',
+      consentError:'आगे बढ़ने के लिए सहमति आवश्यक है।'
+    },
+    en: {
+      title:'Vishwakarma AI Assistant', choose:'Choose your language', chooseHint:'Please select a language to continue.',
+      leadTitle:"Let's get started", leadHint:'Share your details and our AI assistant will help you.',
+      name:'Name', phone:'Phone number', requirement:'Your requirement', consent:'I agree to share my details and use AI chat.',
+      submit:'Continue to chat', loading:'Submitting…', verify:'Please complete the security verification.',
+      verifyFail:'Verification could not load. Please refresh the page.', leadFail:'Your details could not be submitted. Please try again.',
+      welcome:'Hello! Welcome to Vishwakarma Tools & Dies. What would you like to know about our machines?',
+      placeholder:'Type your message…', send:'Send', typing:'AI is typing…',
+      chatError:'We could not get a reply just now. Please contact us on WhatsApp.',
+      consentError:'Your consent is required to continue.'
+    }
+  };
+  function t(key) { return copy[language][key]; }
+  function safeStorageGet(key) { try { return localStorage.getItem(key); } catch (_) { return null; } }
+  function safeStorageSet(key, value) { try { localStorage.setItem(key, value); } catch (_) {} }
+  function showOverlay() { overlay.style.display = 'flex'; }
+  function hideOverlay() { overlay.style.display = 'none'; }
+  function setText(id, value) { byId(id).textContent = value; }
+  function setLanguage(lang) {
+    language = lang === 'hi' ? 'hi' : 'en';
+    document.documentElement.lang = language;
+    setText('vtChatTitle', t('title'));
+    setText('vtChatChooseTitle', t('choose'));
+    setText('vtChatChooseHint', t('chooseHint'));
+    setText('vtLeadTitle', t('leadTitle'));
+    setText('vtLeadHint', t('leadHint'));
+    setText('vtNameLabel', t('name'));
+    setText('vtPhoneLabel', t('phone'));
+    setText('vtRequirementLabel', t('requirement'));
+    setText('vtConsentLabel', t('consent'));
+    setText('vtChatLeadSubmit', t('submit'));
+    byId('vtChatMessageInput').placeholder = t('placeholder');
+    setText('vtChatSend', t('send'));
+    setText('vtChatWhatsApp', 'Talk on WhatsApp');
+  }
+  function openLanguage() {
+    byId('vtChatLanguage').hidden = false;
+    byId('vtChatLead').hidden = true;
+    byId('vtChatConversation').hidden = true;
+    showOverlay();
+  }
+  function openLead(lang) {
+    setLanguage(lang);
+    byId('vtChatLanguage').hidden = true;
+    byId('vtChatLead').hidden = false;
+    byId('vtChatConversation').hidden = true;
+    showOverlay();
+    loadChatTurnstile();
+  }
+  function openConversation() {
+    byId('vtChatLanguage').hidden = true;
+    byId('vtChatLead').hidden = true;
+    byId('vtChatConversation').hidden = false;
+    setLanguage(language);
+    showOverlay();
+    byId('vtChatMessageInput').focus();
+  }
+  function closeOverlay() { hideOverlay(); }
+  byId('vtChatClose').addEventListener('click', closeOverlay);
+  overlay.addEventListener('click', function (event) { if (event.target === overlay) closeOverlay(); });
+  root.querySelectorAll('[data-vt-language]').forEach(function (button) {
+    button.addEventListener('click', function () { openLead(button.getAttribute('data-vt-language')); });
+  });
+  byId('vtChatLaunch').addEventListener('click', function () {
+    if (leadToken || sessionToken()) openConversation();
+    else if (language === 'hi' || language === 'en') openLanguage();
+  });
+
+  function sessionToken() { try { return sessionStorage.getItem('vishwakarma_ai_chat_token_v1') || ''; } catch (_) { return ''; } }
+  function saveSessionToken(token) { try { sessionStorage.setItem('vishwakarma_ai_chat_token_v1', token); } catch (_) {} }
+  function loadTurnstileScript() {
+    if (window.turnstile) return Promise.resolve(window.turnstile);
+    if (turnstileReady) return turnstileReady;
+    turnstileReady = new Promise(function (resolve, reject) {
+      var script = document.querySelector('script[src*="challenges.cloudflare.com/turnstile"]');
+      if (!script) {
+        script = document.createElement('script');
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        script.async = true;
+        script.onerror = function () { reject(new Error('Turnstile script failed')); };
+        document.head.appendChild(script);
+      }
+      var started = Date.now();
+      var poll = window.setInterval(function () {
+        if (window.turnstile) { window.clearInterval(poll); resolve(window.turnstile); }
+        else if (Date.now() - started > 15000) { window.clearInterval(poll); reject(new Error('Turnstile timed out')); }
+      }, 150);
+      script.addEventListener('error', function () { window.clearInterval(poll); reject(new Error('Turnstile script failed')); }, { once:true });
+    });
+    return turnstileReady;
+  }
+  async function loadChatTurnstile() {
+    var status = byId('vtChatLeadStatus');
+    status.textContent = '';
+    if (turnstileWidgetId !== null) {
+      try { window.turnstile.reset(turnstileWidgetId); } catch (_) {}
+      return;
+    }
+    try {
+      var response = await fetch('/api/turnstile-config', { method:'GET', credentials:'same-origin' });
+      if (!response.ok) throw new Error('Turnstile config request failed');
+      var config = await response.json();
+      if (!config || !config.siteKey) throw new Error('Turnstile site key missing');
+      var turnstile = await loadTurnstileScript();
+      if (turnstileWidgetId !== null) return;
+      turnstileWidgetId = turnstile.render('#vtChatTurnstile', {
+        sitekey: config.siteKey,
+        action: 'chat_lead',
+        callback: function (token) { turnstileToken = token; },
+        'expired-callback': function () { turnstileToken = ''; },
+        'error-callback': function () { turnstileToken = ''; }
+      });
+    } catch (error) {
+      status.textContent = t('verifyFail');
+    }
+  }
+  byId('vtChatLeadForm').addEventListener('submit', async function (event) {
+    event.preventDefault();
+    var form = event.currentTarget;
+    var submit = byId('vtChatLeadSubmit');
+    var status = byId('vtChatLeadStatus');
+    var name = String(form.elements.name.value || '').trim();
+    var phone = String(form.elements.phone.value || '').trim();
+    var requirement = String(form.elements.requirement.value || '').trim();
+    var website = String(form.elements.website.value || '');
+    if (!byId('vtChatConsent').checked) { status.textContent = t('consentError'); return; }
+    if (!turnstileToken) { status.textContent = t('verify'); return; }
+    submit.disabled = true;
+    submit.textContent = t('loading');
+    status.textContent = '';
+    try {
+      var response = await fetch('/api/chat', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        credentials:'same-origin',
+        body:JSON.stringify({
+          action:'lead', name:name, phone:phone, requirement:requirement,
+          language:language, consent:true, turnstileToken:turnstileToken, website:website
+        })
+      });
+      var result = await response.json().catch(function () { return {}; });
+      if (!response.ok || !result.token) throw new Error(result.error || t('leadFail'));
+      leadToken = String(result.token);
+      saveSessionToken(leadToken);
+      safeStorageSet(STORAGE_KEY, 'submitted');
+      messages = [{ role:'assistant', text:t('welcome') }];
+      renderMessages();
+      openConversation();
+    } catch (error) {
+      status.textContent = error && error.message ? error.message : t('leadFail');
+    } finally {
+      turnstileToken = '';
+      if (window.turnstile && turnstileWidgetId !== null) {
+        try { window.turnstile.reset(turnstileWidgetId); } catch (_) {}
+      }
+      submit.disabled = false;
+      submit.textContent = t('submit');
+    }
+  });
+  function renderMessages() {
+    var list = byId('vtChatMessages');
+    while (list.firstChild) list.removeChild(list.firstChild);
+    messages.forEach(function (message) {
+      var item = document.createElement('div');
+      item.className = 'vt-chat-message ' + (message.role === 'user' ? 'user' : 'assistant');
+      item.textContent = message.text;
+      list.appendChild(item);
+    });
+    list.scrollTop = list.scrollHeight;
+  }
+  async function sendMessage(text) {
+    var token = leadToken || sessionToken();
+    if (!token || busy) return;
+    busy = true;
+    byId('vtChatTyping').textContent = t('typing');
+    byId('vtChatErrorHelp').hidden = true;
+    byId('vtChatSend').disabled = true;
+    messages.push({ role:'user', text:text });
+    renderMessages();
+    try {
+      var response = await fetch('/api/chat', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        credentials:'same-origin',
+        body:JSON.stringify({
+          action:'chat',
+          token:token,
+          messages:messages.slice(-10).map(function (message) {
+            return { role:message.role, text:message.text };
+          })
+        })
+      });
+      var result = await response.json().catch(function () { return {}; });
+      if (!response.ok || typeof result.reply !== 'string') throw new Error(result.error || t('chatError'));
+      messages.push({ role:'assistant', text:result.reply });
+      renderMessages();
+    } catch (error) {
+      var errorText = error && error.message ? error.message : t('chatError');
+      var errorNode = document.createElement('div');
+      errorNode.className = 'vt-chat-message assistant';
+      errorNode.textContent = errorText;
+      byId('vtChatMessages').appendChild(errorNode);
+      byId('vtChatErrorHelp').textContent = t('chatError');
+      byId('vtChatErrorHelp').hidden = false;
+      var help = document.createElement('a');
+      help.href = WHATSAPP_URL;
+      help.target = '_blank';
+      help.rel = 'noopener noreferrer';
+      help.textContent = 'Talk on WhatsApp';
+      help.style.color = '#167c48';
+      help.style.fontWeight = '800';
+      byId('vtChatErrorHelp').appendChild(document.createTextNode(' '));
+      byId('vtChatErrorHelp').appendChild(help);
+    } finally {
+      busy = false;
+      byId('vtChatTyping').textContent = '';
+      byId('vtChatSend').disabled = false;
+      byId('vtChatMessages').scrollTop = byId('vtChatMessages').scrollHeight;
+    }
+  }
+  byId('vtChatMessageForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    var input = byId('vtChatMessageInput');
+    var value = String(input.value || '').trim();
+    if (!value || busy) return;
+    input.value = '';
+    sendMessage(value);
+  });
+
+  var storedToken = sessionToken();
+  if (storedToken) leadToken = storedToken;
+  if (!safeStorageGet(STORAGE_KEY)) {
+    window.setTimeout(function () {
+      if (!safeStorageGet(STORAGE_KEY) && !leadToken) openLanguage();
+    }, 6000);
+  }
+  if (leadToken) {
+    setLanguage(language);
+  } else {
+    setLanguage('en');
+  }
+})();
+</script>
+<!-- End Vishwakarma AI chat widget -->
+
 </body></html>
