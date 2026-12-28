@@ -132,6 +132,20 @@ module.exports = async function handler(req, res) {
     });
     if (!savedUser.ok) return fail(502, 'Could not save your message. Please try again.');
 
+    // Answer company-location questions deterministically so the model cannot omit the plot number.
+    const asksCompanyLocation = /\\b(address|location|directions?|where\\s+(are|is)|google\\s*maps?|map\\s*link|pin\\s*code|postal\\s*code)\\b|पता|लोकेशन|स्थान|कहाँ|कहां|रास्ता|दिशा|पिन\\s*कोड|मैप|मैप्स/i.test(lastUserMessage);
+    if (asksCompanyLocation) {
+      const reply = /[अ-ह]/u.test(lastUserMessage)
+        ? 'हमारी फैक्ट्री का पूरा पता है: MIE Part-A, Plot No. 271, Bahadurgarh, District Jhajjar, Haryana – 124507, India. Google Maps पर खोजने के लिए: https://www.google.com/maps/search/?api=1&query=MIE+Part-A+Plot+No+271+Bahadurgarh+Jhajjar+Haryana+124507'
+        : 'Our factory address is: MIE Part-A, Plot No. 271, Bahadurgarh, District Jhajjar, Haryana – 124507, India. Find it on Google Maps: https://www.google.com/maps/search/?api=1&query=MIE+Part-A+Plot+No+271+Bahadurgarh+Jhajjar+Haryana+124507';
+      const savedAssistant = await fetch(`${db}/rest/v1/chat_messages`, {
+        method: 'POST', headers: dbHeaders, signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({ conversation_id: conversationId, role: 'assistant', content: reply })
+      });
+      if (!savedAssistant.ok) return fail(502, 'Could not save the assistant reply. Please try again.');
+      return res.status(200).json({ reply });
+    }
+
     const geminiPayload = {
       systemInstruction: { parts: [{ text: SYSTEM }] },
       contents,
