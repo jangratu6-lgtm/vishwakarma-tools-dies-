@@ -78,7 +78,7 @@ module.exports = async function handler(req, res) {
       const requirement = clean(body.requirement, 500);
       const language = body.language === 'hi' ? 'Hindi' : 'English';
       if (name.length < 2) return fail(400, 'Please enter your name.');
-      if (!/^[+\\d\\s()-]{7,25}$/.test(phone) || phone.replace(/\\D/g, '').length < 7) return fail(400, 'Please enter a valid phone number.');
+      if (!/^[+\\d\s()-]{7,25}$/.test(phone) || phone.replace(/\\D/g, '').length < 7) return fail(400, 'Please enter a valid phone number.');
       if (requirement.length < 2) return fail(400, 'Please tell us your requirement.');
       if (body.consent !== true) return fail(400, 'Please tick the consent box.');
 
@@ -133,7 +133,7 @@ module.exports = async function handler(req, res) {
     if (!savedUser.ok) return fail(502, 'Could not save your message. Please try again.');
 
     // Answer company-location questions deterministically so the model cannot omit the plot number.
-    const asksCompanyLocation = /\\b(address|location|directions?|where\\s+(are|is)|google\\s*maps?|map\\s*link|pin\\s*code|postal\\s*code)\\b|पता|लोकेशन|स्थान|कहाँ|कहां|रास्ता|दिशा|पिन\\s*कोड|मैप|मैप्स/i.test(lastUserMessage);
+    const asksCompanyLocation = /\b(address|location|directions?|where\s+(are|is)|google\s*maps?|map\s*link|pin\s*code|postal\s*code)\b|पता|लोकेशन|स्थान|कहाँ|कहां|रास्ता|दिशा|पिन\s*कोड|मैप|मैप्स/i.test(lastUserMessage);
     if (asksCompanyLocation) {
       const reply = /[अ-ह]/u.test(lastUserMessage)
         ? 'हमारी फैक्ट्री का पूरा पता है: MIE Part-A, Plot No. 271, Bahadurgarh, District Jhajjar, Haryana – 124507, India. Google Maps पर खोजने के लिए: https://www.google.com/maps/search/?api=1&query=MIE+Part-A+Plot+No+271+Bahadurgarh+Jhajjar+Haryana+124507'
