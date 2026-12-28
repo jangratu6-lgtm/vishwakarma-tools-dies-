@@ -1,6 +1,6 @@
 const { createHmac, timingSafeEqual } = require('crypto');
 
-const MODEL = 'gemini-3.5-flash-lite';
+const MODEL = 'gemini-3.8-flash';
 const SESSION_MS = 30 * 60 * 1000;
 
 const SYSTEM = `You are the website assistant of Vishwakarma Tools & Dies, Bahadurgarh, Haryana.
@@ -154,20 +154,12 @@ module.exports = async function handler(req, res) {
     const callGemini = (model) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
-      signal: AbortSignal.timeout(4500),
+      signal: AbortSignal.timeout(7500),
       body: JSON.stringify(geminiPayload)
     });
     let ai = await callGemini(MODEL);
-    // A 503 is a temporary capacity issue. Retry once, then use the standard Flash model.
-    if (ai.status === 503 || ai.status === 429) {
-      console.warn('Gemini primary model temporarily unavailable:', ai.status, '- retrying');
-      await new Promise(resolve => setTimeout(resolve, 300));
-      ai = await callGemini(MODEL);
-      if (ai.status === 503 || ai.status === 429) {
-        console.warn('Gemini primary model still unavailable; trying fallback model');
-        ai = await callGemini('gemini-3.5-flash');
-      }
-    }
+    // Use one current Flash model request to avoid exhausting the serverless function timeout with retries.
+
     if (!ai.ok) {
       const detail = await ai.text().catch(() => '');
       console.error('Gemini request failed:', ai.status, detail.slice(0, 500));
