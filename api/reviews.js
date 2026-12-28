@@ -7,9 +7,12 @@ module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   const fail = (status, error) => res.status(status).json({ error });
-  try {
-    if (new URL(req.headers.origin).host !== req.headers.host) return fail(403, 'Request origin not allowed');
-  } catch (_) { return fail(403, 'Request origin not allowed'); }
+  const origin = req.headers.origin;
+  if (req.method === 'POST' && !origin) return fail(403, 'Request origin not allowed');
+  if (origin) {
+    try { if (new URL(origin).host !== req.headers.host) return fail(403, 'Request origin not allowed'); }
+    catch (_) { return fail(403, 'Request origin not allowed'); }
+  }
 
   const secret = process.env.SUPABASE_SECRET_KEY;
   const dbUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
