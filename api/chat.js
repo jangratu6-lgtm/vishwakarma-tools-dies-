@@ -1,6 +1,6 @@
 const { createHmac, timingSafeEqual } = require('crypto');
 
-const MODEL = 'gemini-2.5-flash';
+const MODEL = 'gemini-3.5-flash-lite';
 const SESSION_MS = 30 * 60 * 1000;
 
 const SYSTEM = `You are the website assistant of Vishwakarma Tools & Dies, Bahadurgarh, Haryana.
@@ -154,7 +154,7 @@ module.exports = async function handler(req, res) {
     const callGemini = (model) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
-      signal: AbortSignal.timeout(7500),
+      signal: AbortSignal.timeout(8500),
       body: JSON.stringify(geminiPayload)
     });
     let ai = await callGemini(MODEL);
