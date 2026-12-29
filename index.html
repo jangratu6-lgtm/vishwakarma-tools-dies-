@@ -564,7 +564,17 @@ document.getElementById('enquiry').addEventListener('submit', async function (e)
     messages.forEach(function (message) {
       var item = document.createElement('div');
       item.className = 'vt-chat-message ' + (message.role === 'user' ? 'user' : 'assistant');
-      item.textContent = message.text;
+      var parts = String(message.text).split(/(https:\/\/www\.google\.com\/maps\/[^\s]+)/);
+      parts.forEach(function (part, index) {
+        if (index % 2 === 0 || message.role === 'user') { item.appendChild(document.createTextNode(part)); return; }
+        var link = document.createElement('a');
+        link.href = part;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Get Directions';
+        link.style.cssText = 'color:#123f78;font-weight:800;text-decoration:underline';
+        item.appendChild(link);
+      });
       list.appendChild(item);
     });
     list.scrollTop = list.scrollHeight;
