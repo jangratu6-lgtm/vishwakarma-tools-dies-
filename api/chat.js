@@ -111,7 +111,8 @@ module.exports = async function handler(req, res) {
         })
       });
       if (!saved.ok) {
-        console.error('Chat lead insert failed:', saved.status);
+        const detail = await saved.text().catch(() => '');
+        console.error('Chat lead insert failed:', saved.status, detail.slice(0, 600));
         return fail(502, 'Could not save your details. Please try again.');
       }
       const enquiryRows = await saved.json();
@@ -121,7 +122,11 @@ module.exports = async function handler(req, res) {
         method: 'POST', headers: { ...dbHeaders, Prefer: 'return=representation' }, signal: AbortSignal.timeout(8000),
         body: JSON.stringify({ enquiry_id: enquiryId, language: body.language === 'hi' ? 'hi' : 'en' })
       });
-      if (!conversation.ok) return fail(502, 'Could not start your chat. Please try again.');
+      if (!conversation.ok) {
+        const detail = await conversation.text().catch(() => '');
+        console.error('Chat conversation insert failed:', conversation.status, detail.slice(0, 600));
+        return fail(502, 'Could not start your chat. Please try again.');
+      }
       const conversationRows = await conversation.json();
       const conversationId = conversationRows && conversationRows[0] && conversationRows[0].id;
       if (!conversationId) return fail(502, 'Could not start your chat. Please try again.');
@@ -152,7 +157,11 @@ module.exports = async function handler(req, res) {
       method: 'POST', headers: dbHeaders, signal: AbortSignal.timeout(8000),
       body: JSON.stringify({ conversation_id: conversationId, role: 'user', content: lastUserMessage })
     });
-    if (!savedUser.ok) return fail(502, 'Could not save your message. Please try again.');
+    if (!savedUser.ok) {
+      const detail = await savedUser.text().catch(() => '');
+      console.error('Chat message insert failed:', savedUser.status, detail.slice(0, 600));
+      return fail(502, 'Could not save your message. Please try again.');
+    }
 
     // Build model context exclusively from server-stored messages tied to the signed conversation token.
     const historyResponse = await fetch(
