@@ -464,7 +464,18 @@ document.getElementById('enquiry').addEventListener('submit', async function (e)
     else if (language === 'hi' || language === 'en') openLanguage();
   });
 
-  function sessionToken() { try { return sessionStorage.getItem('vishwakarma_ai_chat_token_v1') || ''; } catch (_) { return ''; } }
+  function clearSessionToken() {
+    leadToken = '';
+    try { sessionStorage.removeItem('vishwakarma_ai_chat_token_v1'); } catch (_) {}
+  }
+  function sessionToken() {
+    try {
+      var token = sessionStorage.getItem('vishwakarma_ai_chat_token_v1') || '';
+      var expiry = Number(token.split('.')[0]);
+      if (!token || !Number.isFinite(expiry) || expiry <= Date.now()) { clearSessionToken(); return ''; }
+      return token;
+    } catch (_) { return ''; }
+  }
   function saveSessionToken(token) { try { sessionStorage.setItem('vishwakarma_ai_chat_token_v1', token); } catch (_) {} }
   function loadTurnstileScript() {
     if (window.turnstile) return Promise.resolve(window.turnstile);
@@ -603,6 +614,12 @@ document.getElementById('enquiry').addEventListener('submit', async function (e)
         })
       });
       var result = await response.json().catch(function () { return {}; });
+      if (response.status === 401) {
+        clearSessionToken();
+        messages = [];
+        openLead(language);
+        throw new Error(language === 'hi' ? 'आपका चैट सेशन समाप्त हो गया है। कृपया अपनी जानकारी दोबारा भरकर चैट शुरू करें।' : 'Your chat session has expired. Please submit your details again to restart the chat.');
+      }
       if (!response.ok || typeof result.reply !== 'string') throw new Error(result.error || t('chatError'));
       messages.push({ role:'assistant', text:result.reply });
       renderMessages();
