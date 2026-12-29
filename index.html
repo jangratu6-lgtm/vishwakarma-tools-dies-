@@ -575,7 +575,7 @@ document.getElementById('enquiry').addEventListener('submit', async function (e)
     messages.forEach(function (message) {
       var item = document.createElement('div');
       item.className = 'vt-chat-message ' + (message.role === 'user' ? 'user' : 'assistant');
-      var parts = String(message.text).split(/(https:\/\/www\.google\.com\/maps\/[^\s]+)/);
+      var parts = String(message.text).split(/(https:\/\/(?:www\.google\.com\/maps\/|maps\.app\.goo\.gl\/)[^\s]+)/);
       parts.forEach(function (part, index) {
         if (index % 2 === 0 || message.role === 'user') { item.appendChild(document.createTextNode(part)); return; }
         var link = document.createElement('a');
