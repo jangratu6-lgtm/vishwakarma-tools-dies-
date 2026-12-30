@@ -672,4 +672,12 @@ document.getElementById('enquiry').addEventListener('submit', async function (e)
 </script>
 <!-- End Vishwakarma AI chat widget -->
 
+<script>
+(function () {
+  var machine = new URLSearchParams(window.location.search).get('machine');
+  if (!machine) return;
+  var messageBox = document.querySelector('#enquiry textarea[name="message"]');
+  if (messageBox) messageBox.value = 'Requirement for: ' + machine;
+})();
+</script>
 </body></html>
